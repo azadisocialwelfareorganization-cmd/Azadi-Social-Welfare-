@@ -1,0 +1,8 @@
+{
+  "name": "Azadi Social Welfare Organization",
+  "description": "A professional website for Azadi Social Welfare Organization, Sylhet, featuring multi-language support and committee management.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
