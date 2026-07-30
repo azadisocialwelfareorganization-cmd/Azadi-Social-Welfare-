@@ -14,6 +14,10 @@ export interface Leader {
   };
   image?: string;
   rank: number;
+  category?: 'executive' | 'advisory' | 'general' | 'life';
+  status?: 'active' | 'inactive' | 'honorary';
+  phone?: string;
+  email?: string;
 }
 
 export interface DonationRecord {
@@ -26,6 +30,21 @@ export interface DonationRecord {
   date: string;
   status: 'pending' | 'approved' | 'rejected';
   receiptNo: string;
+  paymentMethod?: string;
+  note?: string;
+}
+
+export interface VolunteerRecord {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  location: string;
+  skills: string[];
+  availability: string;
+  experienceNotes?: string;
+  status: 'pending' | 'approved' | 'rejected' | 'reviewed';
+  submittedAt: string;
 }
 
 export interface TranslationStrings {
@@ -33,4 +52,19 @@ export interface TranslationStrings {
     en: string;
     bn: string;
   };
+}
+
+export interface BrandSettings {
+  logo: string;
+  flag: string;
+  name: { en: string; bn: string };
+  slogan: { en: string; bn: string };
+  address: { en: string; bn: string };
+  phone: string;
+  email: string;
+  website: string;
+  signatoryId: string;
+  sealVisible: boolean;
+  sealLang: 'en' | 'bn';
+  watermarkOpacity: number;
 }

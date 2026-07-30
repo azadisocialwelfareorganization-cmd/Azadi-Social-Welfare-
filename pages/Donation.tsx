@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../AppContext';
 import { translations, logoUrl } from '../constants';
 import { 
@@ -195,21 +195,17 @@ Date: ${donation.date}`;
 };
 
 const Donation: React.FC = () => {
-  const { lang } = useApp();
+  const { lang, donationsList, submitDonation } = useApp();
   const [copied, setCopied] = React.useState<string | null>(null);
   const [formData, setFormData] = useState({ name: '', phone: '', amount: '', purpose: '', txId: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showReceipt, setShowReceipt] = useState<DonationRecord | null>(null);
-  const [approvedDonors, setApprovedDonors] = useState<DonationRecord[]>([]);
 
-  useEffect(() => {
-    // Load approved donors from simulated DB
-    const stored = localStorage.getItem('azadi_donations');
-    if (stored) {
-      const all: DonationRecord[] = JSON.parse(stored);
-      setApprovedDonors(all.filter(d => d.status === 'approved').sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
-    }
-  }, []);
+  const approvedDonors = useMemo(() => {
+    return donationsList
+      .filter(d => d.status === 'approved')
+      .sort((a, b) => b.id.localeCompare(a.id));
+  }, [donationsList]);
 
   const handleCopy = (text: string, id: string) => {
     navigator.clipboard.writeText(text);
@@ -221,8 +217,8 @@ const Donation: React.FC = () => {
     e.preventDefault();
     setIsSubmitting(true);
     
-    // Simulate API delay
-    await new Promise(r => setTimeout(r, 1500));
+    // Simulate UI loading state
+    await new Promise(r => setTimeout(r, 1000));
 
     const newDonation: DonationRecord = {
       id: Date.now().toString(),
@@ -232,13 +228,15 @@ const Donation: React.FC = () => {
       receiptNo: Math.floor(100000 + Math.random() * 900000).toString()
     };
 
-    // Store in local simulated DB
-    const existing = JSON.parse(localStorage.getItem('azadi_donations') || '[]');
-    localStorage.setItem('azadi_donations', JSON.stringify([...existing, newDonation]));
-
-    setIsSubmitting(false);
-    setShowReceipt(newDonation);
-    setFormData({ name: '', phone: '', amount: '', purpose: '', txId: '' });
+    try {
+      await submitDonation(newDonation);
+      setShowReceipt(newDonation);
+      setFormData({ name: '', phone: '', amount: '', purpose: '', txId: '' });
+    } catch (error) {
+      console.error('Donation submission Error: ', error);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (

@@ -1,0 +1,161 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper Functions ---
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedEmail() && request.auth.token.email == "azadisocialwelfareorganization@gmail.com";
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Specific Schema Validators ---
+
+    function isValidLeader(data) {
+      return data.keys().hasAll(['id', 'name', 'position', 'rank']) &&
+        (data.keys().size() == 4 || (data.keys().size() == 5 && 'image' in data)) &&
+        data.id is string && data.id.size() <= 128 &&
+        data.rank is int && data.rank >= -100 && data.rank <= 1000 &&
+        data.name is map &&
+        data.name.en is string && data.name.en.size() <= 128 &&
+        data.name.bn is string && data.name.bn.size() <= 128 &&
+        data.position is map &&
+        data.position.en is string && data.position.en.size() <= 128 &&
+        data.position.bn is string && data.position.bn.size() <= 128 &&
+        (!('image' in data) || (data.image is string && data.image.size() <= 5000000));
+    }
+
+    function isValidDonation(data) {
+      return data.keys().hasAll(['id', 'name', 'phone', 'amount', 'purpose', 'txId', 'date', 'status', 'receiptNo']) &&
+        data.keys().size() == 9 &&
+        data.id is string && data.id.size() <= 128 &&
+        data.name is string && data.name.size() <= 128 &&
+        data.phone is string && data.phone.size() <= 32 &&
+        data.amount is string && data.amount.size() <= 16 &&
+        data.purpose is string && data.purpose.size() <= 128 &&
+        data.txId is string && data.txId.size() <= 128 &&
+        data.date is string && data.date.size() <= 32 &&
+        data.status is string && (data.status == 'pending' || data.status == 'approved' || data.status == 'rejected') &&
+        data.receiptNo is string && data.receiptNo.size() <= 32;
+    }
+
+    function isValidVolunteer(data) {
+      return data.keys().hasAll(['id', 'name', 'phone', 'email', 'location', 'skills', 'availability', 'status', 'submittedAt']) &&
+        (data.keys().size() == 9 || (data.keys().size() == 10 && 'experienceNotes' in data)) &&
+        data.id is string && data.id.size() <= 128 &&
+        data.name is string && data.name.size() <= 128 &&
+        data.phone is string && data.phone.size() <= 32 &&
+        data.email is string && data.email.size() <= 128 &&
+        data.location is string && data.location.size() <= 256 &&
+        data.skills is list && data.skills.size() <= 20 &&
+        data.availability is string && data.availability.size() <= 128 &&
+        data.status is string && (data.status == 'pending' || data.status == 'approved' || data.status == 'rejected' || data.status == 'reviewed') &&
+        data.submittedAt is string && data.submittedAt.size() <= 64 &&
+        (!('experienceNotes' in data) || (data.experienceNotes is string && data.experienceNotes.size() <= 2000));
+    }
+
+    function isValidBrandSettings(data) {
+      return data.keys().hasAll([
+        'logo', 'flag', 'name', 'slogan', 'address', 'phone', 'email', 'website', 
+        'signatoryId', 'sealVisible', 'sealLang', 'watermarkOpacity'
+      ]) &&
+        data.keys().size() == 12 &&
+        data.logo is string && data.logo.size() <= 5000000 &&
+        data.flag is string && data.flag.size() <= 5000000 &&
+        data.name is map &&
+        data.name.en is string && data.name.en.size() <= 256 &&
+        data.name.bn is string && data.name.bn.size() <= 256 &&
+        data.slogan is map &&
+        data.slogan.en is string && data.slogan.en.size() <= 512 &&
+        data.slogan.bn is string && data.slogan.bn.size() <= 512 &&
+        data.address is map &&
+        data.address.en is string && data.address.en.size() <= 512 &&
+        data.address.bn is string && data.address.bn.size() <= 512 &&
+        data.phone is string && data.phone.size() <= 32 &&
+        data.email is string && data.email.size() <= 128 &&
+        data.website is string && data.website.size() <= 128 &&
+        data.signatoryId is string && data.signatoryId.size() <= 128 &&
+        data.sealVisible is bool &&
+        data.sealLang is string && (data.sealLang == 'en' || data.sealLang == 'bn') &&
+        (data.watermarkOpacity is float || data.watermarkOpacity is int) &&
+        data.watermarkOpacity >= 0.0 && data.watermarkOpacity <= 1.0;
+    }
+
+    // --- Collections ---
+
+    // Admin List Path
+    match /admins/{adminId} {
+      allow read: if isSignedIn() && (request.auth.uid == adminId || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // Committee List Path
+    match /committee/{leaderId} {
+      allow read: if true;
+      allow create, update, delete: if isValidId(leaderId) && isAdmin() && (request.method == 'delete' || isValidLeader(incoming()));
+    }
+
+    // Donations List Path (Submissions & Review)
+    match /donations/{donationId} {
+      // Secure List / Query Enforcer constraints:
+      // Admins can read all records. Public can only read approved profiles/records.
+      allow list: if isAdmin() || resource.data.status == "approved";
+      allow get: if isAdmin() || resource.data.status == "approved";
+      
+      // Public submissions are allowed but must be initialized to 'pending' state
+      allow create: if isValidId(donationId) && isValidDonation(incoming()) && incoming().status == "pending";
+      
+      // Admins can transition and write
+      allow update, delete: if isValidId(donationId) && isAdmin() && (request.method == 'delete' || isValidDonation(incoming()));
+    }
+
+    // Volunteers Application Path (Submissions & Review)
+    match /volunteers/{volunteerId} {
+      // Committee Admins can list and view all applications
+      allow list: if isAdmin();
+      allow get: if isAdmin();
+      
+      // Public volunteer application registration (must start as pending)
+      allow create: if isValidId(volunteerId) && isValidVolunteer(incoming()) && incoming().status == "pending";
+      
+      // Admins can update status or delete
+      allow update, delete: if isValidId(volunteerId) && isAdmin() && (request.method == 'delete' || isValidVolunteer(incoming()));
+    }
+
+    // Branding Settings Singleton Document
+    match /settings/brand {
+      allow read: if true;
+      allow write: if isAdmin() && isValidBrandSettings(incoming());
+    }
+
+  }
+}

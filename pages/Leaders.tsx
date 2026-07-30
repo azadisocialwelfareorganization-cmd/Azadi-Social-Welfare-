@@ -6,17 +6,7 @@ import { UserCircle2, UserMinus } from 'lucide-react';
 import { Leader } from '../types';
 
 const Leaders: React.FC = () => {
-  const { lang } = useApp();
-  const [committeeList, setCommitteeList] = useState<Leader[]>([]);
-
-  useEffect(() => {
-    const storedCommittee = localStorage.getItem('azadi_committee');
-    if (storedCommittee) {
-      setCommitteeList(JSON.parse(storedCommittee));
-    } else {
-      setCommitteeList(initialCommittee);
-    }
-  }, []);
+  const { lang, committeeList } = useApp();
 
   // Sort committee by rank
   const sortedCommittee = useMemo(() => {

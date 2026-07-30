@@ -1,8 +1,11 @@
 {
   "name": "Azadi Social Welfare Organization",
-  "description": "A professional website for Azadi Social Welfare Organization, Sylhet, featuring multi-language support and committee management.",
+  "description": "A professional full-stack website for Azadi Social Welfare Organization, Sylhet, featuring multi-language support, digitized committee and donation management, and an integrated smart AI Hub powered by Google Gemini.",
   "requestFramePermissions": [
     "camera",
     "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
   ]
 }

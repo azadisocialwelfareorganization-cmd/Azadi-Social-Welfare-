@@ -1,0 +1,178 @@
+{
+  "entities": {
+    "Admin": {
+      "title": "Admin",
+      "description": "Administrators permitted to modify branding, committee members, and donations",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Verified admin email address"
+        }
+      },
+      "required": ["email"]
+    },
+    "Leader": {
+      "title": "Leader",
+      "description": "An executive committee member of the organization",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "object"
+        },
+        "position": {
+          "type": "object"
+        },
+        "image": {
+          "type": "string"
+        },
+        "rank": {
+          "type": "number"
+        }
+      },
+      "required": ["id", "name", "position", "rank"]
+    },
+    "DonationRecord": {
+      "title": "DonationRecord",
+      "description": "A financial donation transaction record",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "phone": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "string"
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "txId": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "receiptNo": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "name", "phone", "amount", "purpose", "txId", "date", "status", "receiptNo"]
+    },
+    "VolunteerRecord": {
+      "title": "VolunteerRecord",
+      "description": "Volunteer application entry with skills, availability and review status",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "location": { "type": "string" },
+        "skills": {
+          "type": "array",
+          "description": "List of volunteer skills"
+        },
+        "availability": { "type": "string" },
+        "experienceNotes": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected", "reviewed"]
+        },
+        "submittedAt": { "type": "string" }
+      },
+      "required": ["id", "name", "phone", "email", "location", "skills", "availability", "status", "submittedAt"]
+    },
+    "BrandSettings": {
+      "title": "BrandSettings",
+      "description": "Branding and institutional layout variables",
+      "type": "object",
+      "properties": {
+        "logo": {
+          "type": "string"
+        },
+        "flag": {
+          "type": "string"
+        },
+        "name": {
+          "type": "object"
+        },
+        "slogan": {
+          "type": "object"
+        },
+        "address": {
+          "type": "object"
+        },
+        "phone": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "website": {
+          "type": "string"
+        },
+        "signatoryId": {
+          "type": "string"
+        },
+        "sealVisible": {
+          "type": "boolean"
+        },
+        "sealLang": {
+          "type": "string"
+        },
+        "watermarkOpacity": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "logo",
+        "flag",
+        "name",
+        "slogan",
+        "address",
+        "phone",
+        "email",
+        "website",
+        "signatoryId",
+        "sealVisible",
+        "sealLang",
+        "watermarkOpacity"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Store admin identifiers"
+    },
+    "/committee/{leaderId}": {
+      "schema": { "$ref": "#/entities/Leader" },
+      "description": "Store executive committee members list"
+    },
+    "/donations/{donationId}": {
+      "schema": { "$ref": "#/entities/DonationRecord" },
+      "description": "Store all donation submission records and state"
+    },
+    "/volunteers/{volunteerId}": {
+      "schema": { "$ref": "#/entities/VolunteerRecord" },
+      "description": "Store all volunteer application records for committee review"
+    },
+    "/settings/brand": {
+      "schema": { "$ref": "#/entities/BrandSettings" },
+      "description": "Singleton storing Azadi Brand config"
+    }
+  }
+}

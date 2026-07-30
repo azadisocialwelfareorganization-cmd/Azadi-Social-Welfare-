@@ -8,12 +8,15 @@ import About from './pages/About';
 import Leaders from './pages/Leaders';
 import Events from './pages/Events';
 import Donation from './pages/Donation';
+import VolunteerRegistration from './pages/VolunteerRegistration';
 import Contact from './pages/Contact';
 import LetterheadPage from './pages/LetterheadPage';
+import AIHub from './pages/AIHub';
 import Admin from './pages/Admin';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import BottomNav from './components/BottomNav';
+import PwaOfflineBanner from './components/PwaOfflineBanner';
 
 const ScrollToTop = () => {
   const { pathname } = useLocation();
@@ -41,13 +44,16 @@ const AppContent: React.FC = () => {
           <Route path="/leaders" element={<Leaders />} />
           <Route path="/events" element={<Events />} />
           <Route path="/donation" element={<Donation />} />
+          <Route path="/volunteer" element={<VolunteerRegistration />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/letterhead" element={<LetterheadPage />} />
+          <Route path="/ai-hub" element={<AIHub />} />
           <Route path="/admin" element={<Admin />} />
         </Routes>
       </main>
       <Footer />
       <BottomNav />
+      <PwaOfflineBanner />
     </div>
   );
 };
